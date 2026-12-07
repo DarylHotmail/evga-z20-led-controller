@@ -1,0 +1,15 @@
+# Build & publish artifacts
+bin/
+obj/
+publish/
+publish-single/
+dist/
+InstallerProject/bin/
+InstallerProject/obj/
+InstallerProject/Payload/*.zip
+
+# IDE & temp files
+.vs/
+*.user
+*.suo
+*.log

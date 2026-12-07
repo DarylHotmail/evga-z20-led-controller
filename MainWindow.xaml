@@ -1,0 +1,390 @@
+<Window x:Class="EvgaZ20Controller.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="EVGA Z20 LED &amp; USB Controller"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="900" Height="700"
+        MinWidth="780" MinHeight="590"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgPrimary}">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top Status & Quick Controls Bar -->
+        <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="14,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="ConnectionPill" Background="#162925" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1" CornerRadius="14" Padding="10,4" Margin="0,0,12,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="ConnectionDot" Width="8" Height="8" Fill="{StaticResource SuccessBrush}" Margin="0,0,7,0"/>
+                            <TextBlock x:Name="ConnectionText" Text="Connecting..." FontWeight="SemiBold" FontSize="12.5"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="Profile:" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="4,0,6,0"/>
+                    <ComboBox x:Name="ProfileCombo" Width="66" SelectionChanged="ProfileCombo_SelectionChanged"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="MasterLedButton" Content="LEDs: ON" Click="MasterLedButton_Click" MinWidth="105" Margin="0,0,8,0"/>
+                    <Button x:Name="SaveFlashButton" Content="Save to Keyboard Flash" Style="{StaticResource AccentButton}" Click="SaveFlashButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Unleash RGB Conflict Warning Banner -->
+        <Border x:Name="UnleashWarningBanner" Grid.Row="1" Visibility="Collapsed"
+                Background="#2A1D12" BorderBrush="{StaticResource WarningBrush}" BorderThickness="1"
+                CornerRadius="8" Padding="12,8" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="EVGA Unleash RGB is currently running in the background and may overwrite lighting or ToF settings."
+                           Foreground="#FDE68A" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                <Button Grid.Column="1" Content="Close Unleash RGB" Click="CloseUnleashButton_Click" Padding="10,5"/>
+            </Grid>
+        </Border>
+
+        <!-- Main Tabs -->
+        <TabControl x:Name="MainTabs" Grid.Row="2" Margin="0,10,0,0">
+            <!-- TAB 1: Lighting Patterns -->
+            <TabItem Header="Lighting Patterns">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="245"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: Pattern List -->
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="10">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="PatternListPanel"/>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- Right: Adaptive Effect Settings -->
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock x:Name="PatternTitleText" Text="Spiral Rainbow" FontSize="18" FontWeight="Bold"/>
+                                        <TextBlock x:Name="PatternDescText" Text="Rotating rainbow spectrum across the keyboard." Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Apply Now" Style="{StaticResource AccentButton}" Click="ApplyPatternNow_Click" VerticalAlignment="Center"/>
+                                </Grid>
+
+                                <!-- Brightness -->
+                                <StackPanel x:Name="BrightnessRow" Margin="0,4,0,10">
+                                    <Grid>
+                                        <TextBlock Text="Brightness" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="BrightnessValueText" Text="100%" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+                                    </Grid>
+                                    <Slider x:Name="BrightnessSlider" Minimum="0" Maximum="100" Value="100" ValueChanged="PatternSlider_ValueChanged" Margin="0,4,0,0"/>
+                                </StackPanel>
+
+                                <!-- Speed -->
+                                <StackPanel x:Name="SpeedRow" Margin="0,0,0,10">
+                                    <Grid>
+                                        <TextBlock Text="Animation Speed" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="SpeedValueText" Text="50%" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+                                    </Grid>
+                                    <Slider x:Name="SpeedSlider" Minimum="0" Maximum="100" Value="50" ValueChanged="PatternSlider_ValueChanged" Margin="0,4,0,0"/>
+                                </StackPanel>
+
+                                <!-- Trigger Fade Out -->
+                                <StackPanel x:Name="FadeOutRow" Margin="0,0,0,10">
+                                    <Grid>
+                                        <TextBlock Text="Key Fade-Out Speed" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="FadeOutValueText" Text="50%" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+                                    </Grid>
+                                    <Slider x:Name="FadeOutSlider" Minimum="0" Maximum="100" Value="50" ValueChanged="PatternSlider_ValueChanged" Margin="0,4,0,0"/>
+                                </StackPanel>
+
+                                <!-- Direction / Trigger Sub-Mode -->
+                                <Grid x:Name="DirectionRow" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="DirectionLabel" Text="Direction" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="DirectionCombo" Grid.Column="1" SelectionChanged="PatternOption_SelectionChanged"/>
+                                </Grid>
+
+                                <!-- Start & Stop Modes -->
+                                <Grid x:Name="StartStopRow" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Effect Start" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="StartModeCombo" SelectionChanged="PatternOption_SelectionChanged"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Effect Stop" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="StopModeCombo" SelectionChanged="PatternOption_SelectionChanged"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Zones -->
+                                <StackPanel x:Name="ZoneRow" Margin="0,0,0,12">
+                                    <TextBlock Text="Target Zones" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <WrapPanel>
+                                        <CheckBox x:Name="ZoneAllCheck" Content="All" Margin="0,0,14,4" Click="ZoneCheck_Click"/>
+                                        <CheckBox x:Name="ZoneWasdCheck" Content="WASD" Margin="0,0,14,4" Click="ZoneCheck_Click"/>
+                                        <CheckBox x:Name="ZoneArrowsCheck" Content="Arrows" Margin="0,0,14,4" Click="ZoneCheck_Click"/>
+                                        <CheckBox x:Name="ZoneNumberCheck" Content="Number Keys" Margin="0,0,14,4" Click="ZoneCheck_Click"/>
+                                        <CheckBox x:Name="ZoneNumpadCheck" Content="Numpad" Margin="0,0,14,4" Click="ZoneCheck_Click"/>
+                                        <CheckBox x:Name="ZoneFnCheck" Content="FN Keys" Margin="0,0,14,4" Click="ZoneCheck_Click"/>
+                                        <CheckBox x:Name="ZoneLightBarsCheck" Content="Side Light Bars" Margin="0,0,14,4" Click="ZoneCheck_Click"/>
+                                    </WrapPanel>
+                                </StackPanel>
+
+                                <!-- Color Palette -->
+                                <StackPanel x:Name="ColorsSection" Margin="0,0,0,12">
+                                    <Grid Margin="0,0,0,6">
+                                        <TextBlock x:Name="ColorsHeaderText" Text="Colors" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <CheckBox x:Name="RandomColorsCheck" Content="Random Colors" HorizontalAlignment="Right" Click="RandomColorsCheck_Click"/>
+                                    </Grid>
+
+                                    <WrapPanel x:Name="ColorSwatchesPanel" Margin="0,2,0,8"/>
+
+                                    <StackPanel x:Name="BackgroundColorRow" Orientation="Horizontal" Margin="0,2,0,6">
+                                        <TextBlock Text="Background Color:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <Button x:Name="BackgroundColorButton" Content="#000000" Click="BackgroundColorButton_Click" MinWidth="110" Padding="10,5"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="Quick Color Themes" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,6"/>
+                                    <WrapPanel>
+                                        <Button Content="EVGA Red" Margin="0,0,6,6" Padding="10,5" Click="ThemePreset_Click" Tag="EvgaRed"/>
+                                        <Button Content="Cyan Ice" Margin="0,0,6,6" Padding="10,5" Click="ThemePreset_Click" Tag="CyanIce"/>
+                                        <Button Content="Rainbow" Margin="0,0,6,6" Padding="10,5" Click="ThemePreset_Click" Tag="Rainbow"/>
+                                        <Button Content="Cyberpunk" Margin="0,0,6,6" Padding="10,5" Click="ThemePreset_Click" Tag="Cyberpunk"/>
+                                        <Button Content="Warm White" Margin="0,0,6,6" Padding="10,5" Click="ThemePreset_Click" Tag="WarmWhite"/>
+                                        <Button Content="Matrix Green" Margin="0,0,6,6" Padding="10,5" Click="ThemePreset_Click" Tag="MatrixGreen"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 2: Zone Customizer (Direct RGB) -->
+            <TabItem Header="Zone Customizer (Direct RGB)">
+                <Border Style="{StaticResource CardBorder}" Margin="0,10,0,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Direct Hardware Zone Colors" FontSize="17" FontWeight="Bold"/>
+                                    <TextBlock Text="Set custom static colors for each physical zone on the Z20 simultaneously (keys, side light bars, and logo)."
+                                               Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Margin="0,0,0,14">
+                                <Grid>
+                                    <TextBlock Text="Zone Master Brightness" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CustomBrightnessText" Text="100%" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+                                </Grid>
+                                <Slider x:Name="CustomBrightnessSlider" Minimum="0" Maximum="100" Value="100" ValueChanged="CustomBrightnessSlider_ValueChanged" Margin="0,4,0,0"/>
+                            </StackPanel>
+
+                            <UniformGrid Columns="3" Margin="0,0,0,14">
+                                <Border Style="{StaticResource CardBorder}" Background="{StaticResource BgElevated}" Margin="0,0,8,8" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="Main Keys" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <Button x:Name="ZoneBtnMain" Content="#00C8FF" Tag="MainKeysHex" Click="CustomZoneColor_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorder}" Background="{StaticResource BgElevated}" Margin="0,0,8,8" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="WASD Cluster" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <Button x:Name="ZoneBtnWasd" Content="#FF2828" Tag="WasdHex" Click="CustomZoneColor_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorder}" Background="{StaticResource BgElevated}" Margin="0,0,0,8" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="Arrow Keys" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <Button x:Name="ZoneBtnArrows" Content="#FF2828" Tag="ArrowsHex" Click="CustomZoneColor_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorder}" Background="{StaticResource BgElevated}" Margin="0,0,8,8" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="Function Row (Esc-F12)" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <Button x:Name="ZoneBtnFn" Content="#38BDF8" Tag="FunctionRowHex" Click="CustomZoneColor_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorder}" Background="{StaticResource BgElevated}" Margin="0,0,8,8" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="Numpad" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <Button x:Name="ZoneBtnNumpad" Content="#00C8FF" Tag="NumpadHex" Click="CustomZoneColor_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorder}" Background="{StaticResource BgElevated}" Margin="0,0,0,8" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="Macro Keys (E1-E5)" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <Button x:Name="ZoneBtnMacro" Content="#F59E0B" Tag="MacroKeysHex" Click="CustomZoneColor_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorder}" Background="{StaticResource BgElevated}" Margin="0,0,8,8" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="Left Side Light Bar" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <Button x:Name="ZoneBtnLeftBar" Content="#38BDF8" Tag="LeftLightBarHex" Click="CustomZoneColor_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorder}" Background="{StaticResource BgElevated}" Margin="0,0,8,8" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="Right Side Light Bar" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <Button x:Name="ZoneBtnRightBar" Content="#38BDF8" Tag="RightLightBarHex" Click="CustomZoneColor_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorder}" Background="{StaticResource BgElevated}" Margin="0,0,0,8" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="EVGA Logo" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <Button x:Name="ZoneBtnLogo" Content="#FF2828" Tag="LogoHex" Click="CustomZoneColor_Click"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Apply Custom Zones" Style="{StaticResource AccentButton}" Click="ApplyCustomZones_Click" Margin="0,0,10,0"/>
+                                <Button Content="Exit Custom Mode (Return to Pattern)" Click="ExitCustomZones_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </TabItem>
+
+            <!-- TAB 3: Sleep, USB Drivers & Startup -->
+            <TabItem Header="Sleep, USB Drivers &amp; Startup">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                    <StackPanel>
+                        <!-- One-Click Setup Banner -->
+                        <Border x:Name="OneClickSetupBanner" Style="{StaticResource CardBorder}" Background="#13233A" BorderBrush="{StaticResource AccentBrush}" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock x:Name="OneClickTitleText" Text="Recommended: Full Anti-Sleep &amp; Boot Setup" FontSize="15" FontWeight="Bold"/>
+                                    <TextBlock x:Name="OneClickDescText" Text="Disables Windows USB Selective Suspend, turns off Device Manager sleep on all Z20 USB drivers + root hub, and registers a silent elevated Boot with Windows task in one UAC prompt."
+                                               Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="OneClickSetupButton" Grid.Column="1" Content="Enable Boot + Fix USB Drivers"
+                                        Style="{StaticResource SuccessButton}" Click="OneClickSetup_Click" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- USB Driver Power Management Card -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="Windows USB Driver Power Management" FontSize="15.5" FontWeight="Bold"/>
+                                    <TextBlock x:Name="AdminBadgeText" Text="Standard User" HorizontalAlignment="Right" Foreground="{StaticResource WarningBrush}" FontWeight="SemiBold"/>
+                                </Grid>
+
+                                <TextBlock x:Name="SelectiveSuspendStatusText" Text="Checking USB Selective Suspend..." Foreground="{StaticResource TextMuted}" Margin="0,0,0,8"/>
+
+                                <StackPanel x:Name="UsbEntriesPanel" Margin="0,0,0,10"/>
+
+                                <CheckBox x:Name="AutoEnforceUsbCheck" Content="Auto-enforce USB no-sleep fix on startup and resume" Click="SettingsCheck_Click" Margin="0,0,0,10"/>
+
+                                <WrapPanel>
+                                    <Button Content="Fix USB Drivers (Stop Sleeping)" Style="{StaticResource AccentButton}" Click="FixUsbDrivers_Click" Margin="0,0,8,6"/>
+                                    <Button Content="Refresh Status" Click="RefreshSystemStatus_Click" Margin="0,0,8,6"/>
+                                    <Button Content="Restore Windows Defaults" Click="RestoreUsbDefaults_Click" Margin="0,0,8,6"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ToF Proximity Sensor Card -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="Keyboard ToF Proximity Sensor (Firmware Auto-Sleep)" FontSize="15.5" FontWeight="Bold"/>
+                                    <TextBlock x:Name="TofLiveDistanceText" Text="Sensor: --" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+                                </Grid>
+
+                                <CheckBox x:Name="DisableTofSleepCheck" Content="Disable ToF Sensor (Recommended — prevents keyboard from darkening/sleeping when you step away)"
+                                          Click="DisableTofSleepCheck_Click" Margin="0,0,0,8"/>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Approaching Action" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="TofApproachingCombo"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Leaving Action" Foreground="{StaticResource TextMuted}" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="TofLeavingCombo"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <WrapPanel>
+                                    <Button Content="Apply ToF Settings" Style="{StaticResource AccentButton}" Click="ApplyTof_Click" Margin="0,0,8,6"/>
+                                    <Button Content="Read Sensor Distance" Click="ReadTofDistance_Click" Margin="0,0,8,6"/>
+                                    <Button Content="Save to Keyboard Flash" Click="SaveFlashButton_Click" Margin="0,0,8,6"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Startup & Keep-Awake Watchdog Card -->
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="Boot with Windows &amp; Keep-Awake Watchdog" FontSize="15.5" FontWeight="Bold"/>
+                                    <TextBlock x:Name="StartupTaskStatusText" Text="Checking..." HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                                </Grid>
+
+                                <CheckBox x:Name="EnableKeepAliveCheck" Content="Enable periodic HID keep-alive heartbeat (every 30s) to prevent USB idle suspend" Click="SettingsCheck_Click"/>
+                                <CheckBox x:Name="RestoreOnWakeCheck" Content="Automatically restore lighting &amp; anti-sleep state on Windows wake, unlock, or USB reconnect" Click="SettingsCheck_Click"/>
+                                <CheckBox x:Name="MinimizeToTrayCheck" Content="Minimize to System Tray instead of exiting when closing window" Click="SettingsCheck_Click" Margin="0,3,0,10"/>
+
+                                <WrapPanel>
+                                    <Button x:Name="StartupToggleButton" Content="Enable Boot with Windows (Silent Elevated)" Style="{StaticResource AccentButton}" Click="StartupToggle_Click" Margin="0,0,8,6"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Footer Status Bar -->
+        <Grid Grid.Row="3" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="FooterStatusText" Text="Ready." Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center"/>
+            <TextBlock x:Name="FooterPathText" Grid.Column="1" Foreground="{StaticResource TextMuted}" FontSize="11.5" VerticalAlignment="Center"/>
+        </Grid>
+    </Grid>
+</Window>

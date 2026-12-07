@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>EVGA-Z20-Controller-Setup</AssemblyName>
+    <RootNamespace>EvgaZ20Setup</RootNamespace>
+    <ApplicationTitle>EVGA Z20 LED Controller Setup</ApplicationTitle>
+    <ApplicationIcon>..\Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>EVGA Z20 LED Controller Setup</Product>
+    <Description>Installer for EVGA Z20 LED &amp; USB Keep-Awake Controller</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Payload\app-payload.zip" LogicalName="app-payload.zip" />
+    <Resource Include="..\Assets\app.ico" Link="Assets\app.ico" />
+  </ItemGroup>
+
+</Project>
