@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="EVGA Z20 LED &amp; USB Controller"
         Icon="pack://application:,,,/Assets/app.ico"
-        Width="900" Height="700"
-        MinWidth="780" MinHeight="590"
+        Width="1020" Height="750"
+        MinWidth="920" MinHeight="630"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgPrimary}">
 
@@ -59,7 +59,7 @@
         </Border>
 
         <!-- Main Tabs -->
-        <TabControl x:Name="MainTabs" Grid.Row="2" Margin="0,10,0,0">
+        <TabControl x:Name="MainTabs" Grid.Row="2" Margin="0,10,0,0" SelectionChanged="MainTabs_SelectionChanged">
             <!-- TAB 1: Lighting Patterns -->
             <TabItem Header="Lighting Patterns">
                 <Grid Margin="0,10,0,0">
@@ -374,6 +374,112 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 4: Key Checker & Stuck Key Fix -->
+            <TabItem x:Name="KeyCheckerTab" Header="Key Checker &amp; Stuck Key Fix">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Controls Toolbar -->
+                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0">
+                                <Button x:Name="ToggleMonitorButton" Content="Start Live Monitor" Style="{StaticResource AccentButton}" Click="ToggleMonitorButton_Click" Margin="0,0,8,4"/>
+                                <Button Content="Scan Firmware States" Click="ScanFirmwareKeys_Click" Margin="0,0,8,4"/>
+                                <Button Content="Detect Stuck Keys" Click="DetectStuckKeys_Click" Margin="0,0,8,4"/>
+                                <Button Content="Clear Test Results" Click="ClearKeyTests_Click" Margin="0,0,8,4"/>
+                                <Button Content="Restore All Disabled Keys" Click="RestoreAllDisabledKeys_Click" Margin="0,0,8,4"/>
+                            </WrapPanel>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
+                                <CheckBox x:Name="CaptureTestKeysCheck" Content="Capture test keys while this tab is focused (prevents typing into other controls; Ctrl+Alt+Del &amp; Alt+F4 stay active)" IsChecked="True" Click="CaptureTestKeysCheck_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Live Stats & Color Legend -->
+                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="KeyStatsTestedText" Text="Tested: 0 / 109" FontWeight="SemiBold" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="KeyStatsStuckText" Text="Stuck: 0" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="KeyStatsDisabledText" Text="Disabled in FW: 0" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="KeyStatsLastText" Text="Last Key: --" Foreground="{StaticResource TextMuted}"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Background="#1F2533" BorderBrush="#334155" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,6,0">
+                                    <TextBlock Text="Untested" FontSize="11"/>
+                                </Border>
+                                <Border Background="#0284C7" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,6,0">
+                                    <TextBlock Text="Held" FontSize="11" FontWeight="SemiBold"/>
+                                </Border>
+                                <Border Background="#14532D" BorderBrush="#22C55E" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,6,0">
+                                    <TextBlock Text="Working" FontSize="11" FontWeight="SemiBold"/>
+                                </Border>
+                                <Border Background="#78350F" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,6,0">
+                                    <TextBlock Text="Chatter" FontSize="11" FontWeight="SemiBold"/>
+                                </Border>
+                                <Border Background="#7F1D1D" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,6,0">
+                                    <TextBlock Text="Stuck" FontSize="11" FontWeight="SemiBold"/>
+                                </Border>
+                                <Border Background="#2E1065" BorderBrush="#A855F7" BorderThickness="1" CornerRadius="4" Padding="6,2">
+                                    <TextBlock Text="FW Disabled" FontSize="11" FontWeight="SemiBold"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Visual Interactive EVGA Z20 Keyboard Layout -->
+                    <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,8">
+                        <Viewbox Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <StackPanel x:Name="KeyboardVisualRows" Orientation="Vertical"/>
+                        </Viewbox>
+                    </Border>
+
+                    <!-- Selected Key Inspector & Fix Actions -->
+                    <Border Grid.Row="3" Style="{StaticResource CardBorder}" Padding="14,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <TextBlock x:Name="SelectedKeyTitleText" Text="Select a key or press any key on your EVGA Z20" FontSize="15" FontWeight="Bold"/>
+                                    <TextBlock x:Name="SelectedKeyHardwarePosText" Text="" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                </StackPanel>
+                                <TextBlock x:Name="SelectedKeyDiagText" Text="Diagnostic: --   |   Presses: 0   |   Last Hold: --   |   Min Retrigger: --" Foreground="{StaticResource TextMuted}" FontSize="12.5"/>
+                                <TextBlock x:Name="SelectedKeyFirmwareText" Text="Firmware Binding: --" Foreground="{StaticResource AccentBrush}" FontSize="12.5" Margin="0,3,0,4"/>
+                                <CheckBox x:Name="AutoSaveKeyFixCheck" Content="Auto-save key disable/reset to Keyboard Flash (persists across PC reboots)" IsChecked="True"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Button x:Name="ResetSelectedKeyButton" Content="Reset Key (Unstick &amp; Restore Default)" Style="{StaticResource AccentButton}" Click="ResetSelectedKey_Click" Margin="0,0,8,0"/>
+                                    <Button x:Name="DisableSelectedKeyButton" Content="Disable Key in Firmware" Click="DisableSelectedKey_Click"
+                                            Background="#7F1D1D" BorderBrush="#EF4444" Foreground="#FEF2F2"/>
+                                </StackPanel>
+                                <Button Content="Soft-Reset Keyboard MCU" Click="SoftResetMcu_Click" HorizontalAlignment="Right" Padding="10,5" FontSize="12"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
             </TabItem>
         </TabControl>
 

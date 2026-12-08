@@ -71,6 +71,13 @@ Independently color each physical zone of the Z20 at the same time:
 - **ToF Proximity Sensor:** View live sensor distance (`cm`) and disable the sensor's auto-darkening/sleep behavior directly in keyboard RAM/flash.
 - **Keep-Awake Watchdog:** Sends a lightweight read-only HID heartbeat every 30 seconds and automatically restores your lighting & anti-sleep state after Windows sleep resume, screen unlock, or USB reconnect.
 
+### Tab 4 — Key Checker & Stuck Key Fix
+- **Individual Visual Key Tester:** Interactive 109-key EVGA Z20 layout that highlights every key in real time (`Held`, `Working`, `Chatter <45ms`, `Stuck`, or `FW Disabled`). Enable **Capture test keys** while testing so keypresses don't type into other windows.
+- **Stuck-Key Detector:** Automatically flags keys held down (`≥ 2.5s`) or spamming auto-repeat (`≥ 15` repeats), plus an on-demand **Detect Stuck Keys** check.
+- **Reset Key (Unstick & Restore Default):** Sends a Windows key-up release (`SendInput`) and restores the key's factory Primary & Secondary firmware binding from the keyboard ROM.
+- **Disable Key in Firmware:** If a switch is physically failing or permanently stuck, disable it directly in the keyboard's onboard firmware (`KeyFunction = Disable (0xFF)`) and optionally save straight to keyboard flash so it stays disabled even across reboots. Use **Restore All Disabled Keys** anytime to re-enable them.
+- **Soft-Reset Keyboard MCU:** Reboots the keyboard's microcontroller over USB if the hardware locks up.
+
 ### System Tray & CLI Flags
 - **Tray Icon:** Double-click to open the window; right-click for `Toggle LEDs`, `Quick Pattern`, `Brightness` presets, `Fix USB Sleep Now`, and `Exit`.
 - **Supported CLI Flags:**

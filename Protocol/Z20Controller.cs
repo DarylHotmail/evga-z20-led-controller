@@ -494,6 +494,76 @@ public sealed class Z20Controller
         return ok;
     }
 
+    public KeyDefine? ReadKeyFunction(byte keyPosition, bool secondary = false, bool readDefault = false)
+    {
+        Span<byte> data = stackalloc byte[128];
+        data[0] = secondary ? (byte)1 : (byte)0;
+        data[1] = keyPosition;
+        var buf = BuildRamReport(
+            RamMainCommand.KeyFunction,
+            readDefault ? RamSubCommand.ReadDefault : RamSubCommand.Read,
+            data);
+
+        if (!_transport.SetAndGetFeature(buf, 15) || buf[6] != (byte)ResponseCommand.Success)
+            return null;
+
+        return new KeyDefine((KeyFunction)buf[10], buf[11], buf[12], buf[13]);
+    }
+
+    public bool WriteKeyFunction(byte keyPosition, KeyDefine def, bool secondary = false)
+    {
+        Span<byte> data = stackalloc byte[128];
+        data[0] = secondary ? (byte)1 : (byte)0;
+        data[1] = keyPosition;
+        data[2] = (byte)def.Function;
+        data[3] = def.Param1;
+        data[4] = def.Param2;
+        data[5] = def.Param3;
+
+        var buf = BuildRamReport(RamMainCommand.KeyFunction, RamSubCommand.Write, data);
+        return _transport.SetFeature(buf, 15);
+    }
+
+    public bool DisableKey(byte keyPosition)
+    {
+        bool okPrimary = WriteKeyFunction(keyPosition, KeyDefine.Disabled, secondary: false);
+        bool okSecondary = WriteKeyFunction(keyPosition, KeyDefine.Disabled, secondary: true);
+        return okPrimary && okSecondary;
+    }
+
+    public bool ResetKeyToDefault(byte keyPosition)
+    {
+        var defPrimary = ReadKeyFunction(keyPosition, secondary: false, readDefault: true);
+        if (!defPrimary.HasValue)
+            return false;
+
+        bool okPrimary = WriteKeyFunction(keyPosition, defPrimary.Value, secondary: false);
+
+        var defSecondary = ReadKeyFunction(keyPosition, secondary: true, readDefault: true);
+        if (defSecondary.HasValue)
+            WriteKeyFunction(keyPosition, defSecondary.Value, secondary: true);
+
+        return okPrimary;
+    }
+
+    public HashSet<byte> ScanDisabledKeys(IEnumerable<byte> keyPositions)
+    {
+        var disabled = new HashSet<byte>();
+        foreach (byte pos in keyPositions)
+        {
+            var def = ReadKeyFunction(pos, secondary: false, readDefault: false);
+            if (def?.IsDisabled == true)
+                disabled.Add(pos);
+        }
+        return disabled;
+    }
+
+    public bool SoftResetKeyboard()
+    {
+        var buf = BuildGeneralReport(GeneralUsbMainCommand.ResetKeyboard);
+        return _transport.SetFeature(buf, 100);
+    }
+
     private static LedSubMode GetSubModeForEffect(LightingState state) => state.MainMode switch
     {
         LedMainMode.SpiralRainbow => (LedSubMode)Math.Clamp(state.DirectionIndex, 0, 1),

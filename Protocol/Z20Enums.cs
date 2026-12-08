@@ -50,6 +50,7 @@ public enum RamMainCommand : byte
     TofLeavingAction = 8,
     TofApproachingLedLightingEffect = 9,
     TofWelcomeTimeOfLedEffect = 10,
+    KeyFunction = 11,
     LedLightingEffectMode = 12,
     LedStaticOnParameters = 13,
     LedBreathingParameters = 14,
@@ -189,4 +190,40 @@ public readonly record struct Z20Color(byte Brightness, byte R, byte G, byte B)
     }
 
     public string ToHex() => $"#{R:X2}{G:X2}{B:X2}";
+}
+
+public enum KeyFunction : byte
+{
+    KeyboardEmulation = 0,
+    ConsumerDeviceEmulation = 2,
+    MacroFunction = 3,
+    FnKey = 4,
+    EKey = 5,
+    MouseWheelScroll = 6,
+    MouseLeftClick = 7,
+    MouseRightClick = 8,
+    MouseWheelClick = 9,
+    InformationReportKeyPosition = 11,
+    Profile1 = 17,
+    Profile2 = 18,
+    Profile3 = 19,
+    Profile4 = 20,
+    Profile5 = 21,
+    Profile6 = 22,
+    Profile7 = 23,
+    Profile8 = 24,
+    Profile9 = 25,
+    ProfileCyclePlus = 30,
+    ProfileCycleMinus = 31,
+    Disable = 255
+}
+
+public readonly record struct KeyDefine(KeyFunction Function, byte Param1, byte Param2, byte Param3)
+{
+    public bool IsDisabled => Function == KeyFunction.Disable;
+    public static KeyDefine Disabled => new(KeyFunction.Disable, 0, 0, 0);
+
+    public override string ToString() => IsDisabled
+        ? "DISABLED (0xFF)"
+        : $"{Function} (0x{Param1:X2}, 0x{Param2:X2}, 0x{Param3:X2})";
 }

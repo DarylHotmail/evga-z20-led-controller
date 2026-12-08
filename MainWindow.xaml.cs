@@ -72,9 +72,13 @@ public partial class MainWindow : Window
 
     private readonly Dictionary<LedMainMode, System.Windows.Controls.Button> _patternButtons = [];
     private readonly List<System.Windows.Controls.Button> _colorSwatchButtons = [];
+    private readonly Dictionary<byte, System.Windows.Controls.Button> _keyVisualButtons = [];
+    private readonly KeyboardCheckerService _checker;
     private readonly DispatcherTimer _applyDebounceTimer;
 
     private bool _isLoadingUi;
+    private bool _hasScannedFirmwareKeys;
+    private byte? _selectedKeyPos = 67; // Default selection: A
 
     public bool AllowClose { get; set; }
 
@@ -95,6 +99,22 @@ public partial class MainWindow : Window
         InitializeComponent();
         _isLoadingUi = false;
 
+        _checker = new KeyboardCheckerService(() =>
+            Dispatcher.Invoke(() => IsVisible && IsActive && MainTabs.SelectedItem == KeyCheckerTab));
+        _checker.KeyStateChanged += pos =>
+            Dispatcher.BeginInvoke(() =>
+            {
+                RefreshSingleKeyVisual(pos);
+                RefreshKeyStatsAndInspector();
+            });
+        _checker.KeyActivity += pos =>
+            Dispatcher.BeginInvoke(() =>
+            {
+                _selectedKeyPos = pos;
+                RefreshAllKeySelectionRings();
+                RefreshKeyStatsAndInspector();
+            });
+
         _applyDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         _applyDebounceTimer.Tick += (_, _) =>
         {
@@ -113,21 +133,32 @@ public partial class MainWindow : Window
             Dispatcher.Invoke(() => SetStatus(msg));
 
         BuildPatternList();
+        BuildVisualKeyboard();
         PopulateStaticDropdowns();
         LoadSettingsIntoUi();
         RefreshHardwareBanner();
         RefreshSystemStatus();
+        RefreshKeyStatsAndInspector();
     }
 
     protected override void OnClosing(CancelEventArgs e)
     {
         if (!AllowClose && _settings.MinimizeToTrayOnClose)
         {
+            _checker.Stop();
+            UpdateMonitorButtonText();
             e.Cancel = true;
             Hide();
             return;
         }
+        _checker.Dispose();
         base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _checker.Dispose();
+        base.OnClosed(e);
     }
 
     private void BuildPatternList()
@@ -992,4 +1023,432 @@ public partial class MainWindow : Window
     }
 
     private void SetStatus(string text) => FooterStatusText.Text = text;
+
+    // ==================== Tab 4: Key Checker & Stuck Key Fix ====================
+
+    private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isLoadingUi || !IsLoaded || e.Source != MainTabs) return;
+
+        if (MainTabs.SelectedItem == KeyCheckerTab)
+        {
+            if (!_checker.IsMonitoring)
+            {
+                _checker.SwallowKeys = CaptureTestKeysCheck.IsChecked == true;
+                _checker.Start();
+                UpdateMonitorButtonText();
+            }
+
+            if (!_hasScannedFirmwareKeys && _controller.IsConnected)
+            {
+                _hasScannedFirmwareKeys = true;
+                ScanFirmwareKeysAsync(silent: true);
+            }
+        }
+        else if (_checker.IsMonitoring)
+        {
+            _checker.Stop();
+            UpdateMonitorButtonText();
+        }
+    }
+
+    private void BuildVisualKeyboard()
+    {
+        KeyboardVisualRows.Children.Clear();
+        _keyVisualButtons.Clear();
+
+        const double unitPx = 42.0;
+        const double keyHeight = 38.0;
+        const double keyGap = 3.0;
+
+        for (int row = 0; row <= 5; row++)
+        {
+            var rowPanel = new StackPanel
+            {
+                Orientation = System.Windows.Controls.Orientation.Horizontal,
+                Margin = new Thickness(0, row == 0 ? 0 : (row == 1 ? 8 : 3), 0, 0)
+            };
+
+            foreach (var key in Z20KeyCatalog.Keys.Where(k => k.Row == row))
+            {
+                double leftMargin = key.LeftGapUnits * (unitPx + keyGap);
+                double width = key.WidthUnits * unitPx + (key.WidthUnits - 1.0) * keyGap;
+
+                var btn = new System.Windows.Controls.Button
+                {
+                    Content = key.ShortLabel,
+                    ToolTip = $"{key.FullName} (LKP {key.KeyPos})",
+                    Width = Math.Max(28, width),
+                    Height = keyHeight,
+                    Margin = new Thickness(leftMargin, 0, keyGap, 0),
+                    Padding = new Thickness(2, 1, 2, 1),
+                    FontSize = key.ShortLabel.Length > 3 ? 10.5 : 12,
+                    FontWeight = FontWeights.SemiBold,
+                    Tag = key.KeyPos
+                };
+                btn.Click += (_, _) => SelectKeyForInspector(key.KeyPos);
+                _keyVisualButtons[key.KeyPos] = btn;
+                rowPanel.Children.Add(btn);
+                RefreshSingleKeyVisual(key.KeyPos);
+            }
+
+            KeyboardVisualRows.Children.Add(rowPanel);
+        }
+    }
+
+    private void SelectKeyForInspector(byte keyPos)
+    {
+        _selectedKeyPos = keyPos;
+        RefreshAllKeySelectionRings();
+        RefreshKeyStatsAndInspector();
+
+        if (_controller.IsConnected)
+        {
+            Task.Run(() =>
+            {
+                var def = _controller.ReadKeyFunction(keyPos, secondary: false, readDefault: false);
+                if (def.HasValue)
+                {
+                    var st = _checker.GetState(keyPos);
+                    st.CurrentFirmwareDefine = def.Value;
+                    st.IsHardwareDisabled = def.Value.IsDisabled;
+                }
+                Dispatcher.Invoke(() =>
+                {
+                    RefreshSingleKeyVisual(keyPos);
+                    RefreshKeyStatsAndInspector();
+                });
+            });
+        }
+    }
+
+    private void RefreshAllKeySelectionRings()
+    {
+        foreach (byte pos in _keyVisualButtons.Keys)
+            RefreshSingleKeyVisual(pos);
+    }
+
+    private void RefreshSingleKeyVisual(byte keyPos)
+    {
+        if (!_keyVisualButtons.TryGetValue(keyPos, out var btn)) return;
+
+        var st = _checker.GetState(keyPos);
+        bool isSelected = _selectedKeyPos == keyPos;
+
+        System.Windows.Media.Color bg;
+        System.Windows.Media.Color border;
+
+        if (st.IsHardwareDisabled)
+        {
+            bg = System.Windows.Media.Color.FromRgb(46, 16, 101);
+            border = System.Windows.Media.Color.FromRgb(168, 85, 247);
+        }
+        else if (st.IsStuck)
+        {
+            bg = System.Windows.Media.Color.FromRgb(127, 29, 29);
+            border = System.Windows.Media.Color.FromRgb(239, 68, 68);
+        }
+        else if (st.IsHeld)
+        {
+            bg = System.Windows.Media.Color.FromRgb(2, 132, 199);
+            border = System.Windows.Media.Color.FromRgb(56, 189, 248);
+        }
+        else if (st.IsChattering)
+        {
+            bg = System.Windows.Media.Color.FromRgb(120, 53, 15);
+            border = System.Windows.Media.Color.FromRgb(245, 158, 11);
+        }
+        else if (st.IsTested)
+        {
+            bg = System.Windows.Media.Color.FromRgb(20, 83, 45);
+            border = System.Windows.Media.Color.FromRgb(34, 197, 94);
+        }
+        else
+        {
+            bg = System.Windows.Media.Color.FromRgb(31, 37, 51);
+            border = System.Windows.Media.Color.FromRgb(51, 65, 85);
+        }
+
+        if (isSelected)
+            border = System.Windows.Media.Color.FromRgb(248, 250, 252);
+
+        btn.Background = new SolidColorBrush(bg);
+        btn.BorderBrush = new SolidColorBrush(border);
+        btn.BorderThickness = new Thickness(isSelected ? 2.2 : 1.0);
+        btn.Foreground = System.Windows.Media.Brushes.White;
+    }
+
+    private void RefreshKeyStatsAndInspector()
+    {
+        var all = _checker.AllStates;
+        int tested = all.Count(s => s.IsTested);
+        int stuck = all.Count(s => s.IsStuck);
+        int disabled = all.Count(s => s.IsHardwareDisabled);
+
+        KeyStatsTestedText.Text = $"Tested: {tested} / {Z20KeyCatalog.Keys.Length}";
+        KeyStatsStuckText.Text = $"Stuck: {stuck}";
+        KeyStatsDisabledText.Text = $"Disabled in FW: {disabled}";
+
+        if (!_selectedKeyPos.HasValue)
+        {
+            SelectedKeyTitleText.Text = "Select a key or press any key on your EVGA Z20";
+            SelectedKeyHardwarePosText.Text = "";
+            SelectedKeyDiagText.Text = "Diagnostic: --   |   Presses: 0   |   Last Hold: --   |   Min Retrigger: --";
+            SelectedKeyFirmwareText.Text = "Firmware Binding: --";
+            return;
+        }
+
+        var spec = Z20KeyCatalog.FindByKeyPos(_selectedKeyPos.Value);
+        var st = _checker.GetState(_selectedKeyPos.Value);
+        KeyStatsLastText.Text = spec is not null ? $"Last Key: {spec.FullName}" : "Last Key: --";
+
+        SelectedKeyTitleText.Text = spec?.FullName ?? $"Key {_selectedKeyPos.Value}";
+        SelectedKeyHardwarePosText.Text = $"(LKP {_selectedKeyPos.Value}{(spec?.IsHardwareOnly == true ? " • Hardware/FN key" : "")})";
+
+        string diagState = st.IsHardwareDisabled ? "DISABLED IN FIRMWARE"
+            : st.IsStuck ? "STUCK / REPEATING"
+            : st.IsChattering ? "CHATTER DETECTED (<45ms)"
+            : st.IsHeld ? "CURRENTLY HELD DOWN"
+            : st.IsTested ? "OK / WORKING"
+            : "Untested";
+
+        string holdStr = st.LastHoldMs > 0 ? $"{st.LastHoldMs} ms" : "--";
+        string retriggerStr = st.MinRetriggerMs < long.MaxValue ? $"{st.MinRetriggerMs} ms" : "--";
+        SelectedKeyDiagText.Text = $"Status: {diagState}   |   Presses: {st.PressCount}   |   Last Hold: {holdStr}   |   Min Retrigger: {retriggerStr}";
+
+        if (st.CurrentFirmwareDefine.HasValue)
+        {
+            var def = st.CurrentFirmwareDefine.Value;
+            SelectedKeyFirmwareText.Text = $"Firmware Binding: {def}";
+            SelectedKeyFirmwareText.Foreground = (System.Windows.Media.Brush)FindResource(def.IsDisabled ? "DangerBrush" : "AccentBrush");
+        }
+        else
+        {
+            SelectedKeyFirmwareText.Text = st.IsHardwareDisabled
+                ? "Firmware Binding: DISABLED (0xFF)"
+                : "Firmware Binding: Active (click key or Scan Firmware States to read exact bytes)";
+            SelectedKeyFirmwareText.Foreground = (System.Windows.Media.Brush)FindResource(st.IsHardwareDisabled ? "DangerBrush" : "TextMuted");
+        }
+    }
+
+    private void UpdateMonitorButtonText()
+    {
+        if (_checker.IsMonitoring)
+        {
+            ToggleMonitorButton.Content = "Stop Live Monitor";
+            ToggleMonitorButton.Style = (Style)FindResource("SuccessButton");
+        }
+        else
+        {
+            ToggleMonitorButton.Content = "Start Live Monitor";
+            ToggleMonitorButton.Style = (Style)FindResource("AccentButton");
+        }
+    }
+
+    private void ToggleMonitorButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_checker.IsMonitoring)
+        {
+            _checker.Stop();
+            SetStatus("Stopped live key monitor.");
+        }
+        else
+        {
+            _checker.SwallowKeys = CaptureTestKeysCheck.IsChecked == true;
+            _checker.Start();
+            SetStatus("Live key monitor active — press any keys to test or detect stuck keys.");
+        }
+        UpdateMonitorButtonText();
+    }
+
+    private void CaptureTestKeysCheck_Click(object sender, RoutedEventArgs e)
+    {
+        _checker.SwallowKeys = CaptureTestKeysCheck.IsChecked == true;
+    }
+
+    private void DetectStuckKeys_Click(object sender, RoutedEventArgs e)
+    {
+        var held = _checker.PollCurrentlyHeldKeys();
+        int totalHeldOrStuck = _checker.AllStates.Count(s => s.IsHeld || s.IsStuck);
+        if (totalHeldOrStuck > 0)
+        {
+            var first = _checker.AllStates.First(s => s.IsStuck || s.IsHeld);
+            first.IsStuck = true;
+            _selectedKeyPos = first.KeyPos;
+            RefreshSingleKeyVisual(first.KeyPos);
+            RefreshAllKeySelectionRings();
+            RefreshKeyStatsAndInspector();
+            var spec = Z20KeyCatalog.FindByKeyPos(first.KeyPos);
+            SetStatus($"Detected {totalHeldOrStuck} held/stuck key(s): {spec?.FullName ?? first.KeyPos.ToString()}. Use Reset Key or Disable Key in Firmware.");
+        }
+        else
+        {
+            SetStatus($"No stuck keys currently detected ({held.Count} polled).");
+        }
+    }
+
+    private void ClearKeyTests_Click(object sender, RoutedEventArgs e)
+    {
+        _checker.ClearAllTestStates();
+        RefreshKeyStatsAndInspector();
+        SetStatus("Cleared key test results.");
+    }
+
+    private void ScanFirmwareKeys_Click(object sender, RoutedEventArgs e) =>
+        ScanFirmwareKeysAsync(silent: false);
+
+    private void ScanFirmwareKeysAsync(bool silent)
+    {
+        if (!_controller.IsConnected)
+        {
+            if (!silent) SetStatus("Keyboard not connected.");
+            return;
+        }
+
+        if (!silent) SetStatus("Scanning onboard firmware key states (109 keys)...");
+        Task.Run(() =>
+        {
+            var disabled = _controller.ScanDisabledKeys(Z20KeyCatalog.Keys.Select(k => k.KeyPos));
+            Dispatcher.Invoke(() =>
+            {
+                foreach (var k in Z20KeyCatalog.Keys)
+                {
+                    bool isDis = disabled.Contains(k.KeyPos);
+                    _checker.SetHardwareDisabled(k.KeyPos, isDis, isDis ? KeyDefine.Disabled : null);
+                }
+                RefreshKeyStatsAndInspector();
+                if (!silent || disabled.Count > 0)
+                    SetStatus($"Firmware scan complete: {disabled.Count} key(s) disabled in hardware.");
+            });
+        });
+    }
+
+    private void ResetSelectedKey_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_selectedKeyPos.HasValue) return;
+        byte keyPos = _selectedKeyPos.Value;
+        var spec = Z20KeyCatalog.FindByKeyPos(keyPos);
+        bool saveFlash = AutoSaveKeyFixCheck.IsChecked == true;
+        byte profile = _settings.SelectedProfile;
+
+        if (spec is not null)
+            KeyboardCheckerService.SendKeyUp(spec);
+
+        Task.Run(() =>
+        {
+            bool ok = _controller.ResetKeyToDefault(keyPos);
+            KeyDefine? after = ok ? _controller.ReadKeyFunction(keyPos) : null;
+            if (ok && saveFlash)
+                _controller.SaveProfile(profile);
+
+            Dispatcher.Invoke(() =>
+            {
+                if (ok)
+                {
+                    _checker.SetHardwareDisabled(keyPos, after?.IsDisabled == true, after);
+                    _checker.ResetSingleState(keyPos);
+                    RefreshSingleKeyVisual(keyPos);
+                    RefreshKeyStatsAndInspector();
+                    SetStatus($"Reset {spec?.FullName ?? $"Key {keyPos}"} to factory default{(saveFlash ? $" & saved to Profile {profile} flash" : "")}.");
+                }
+                else
+                {
+                    SetStatus($"Failed to reset key {keyPos}: {_controller.LastError}");
+                }
+            });
+        });
+    }
+
+    private void DisableSelectedKey_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_selectedKeyPos.HasValue) return;
+        byte keyPos = _selectedKeyPos.Value;
+        var spec = Z20KeyCatalog.FindByKeyPos(keyPos);
+        bool saveFlash = AutoSaveKeyFixCheck.IsChecked == true;
+        byte profile = _settings.SelectedProfile;
+
+        if (spec is not null)
+            KeyboardCheckerService.SendKeyUp(spec);
+
+        Task.Run(() =>
+        {
+            bool ok = _controller.DisableKey(keyPos);
+            KeyDefine? after = ok ? _controller.ReadKeyFunction(keyPos) : null;
+            if (ok && saveFlash)
+                _controller.SaveProfile(profile);
+
+            Dispatcher.Invoke(() =>
+            {
+                if (ok)
+                {
+                    _checker.SetHardwareDisabled(keyPos, true, after ?? KeyDefine.Disabled);
+                    RefreshSingleKeyVisual(keyPos);
+                    RefreshKeyStatsAndInspector();
+                    SetStatus($"Disabled {spec?.FullName ?? $"Key {keyPos}"} in keyboard firmware{(saveFlash ? $" & saved to Profile {profile} flash" : "")}.");
+                }
+                else
+                {
+                    SetStatus($"Failed to disable key {keyPos}: {_controller.LastError}");
+                }
+            });
+        });
+    }
+
+    private void RestoreAllDisabledKeys_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_controller.IsConnected)
+        {
+            SetStatus("Keyboard not connected.");
+            return;
+        }
+
+        bool saveFlash = AutoSaveKeyFixCheck.IsChecked == true;
+        byte profile = _settings.SelectedProfile;
+        SetStatus("Scanning and restoring all disabled keys to factory defaults...");
+
+        Task.Run(() =>
+        {
+            var disabled = _controller.ScanDisabledKeys(Z20KeyCatalog.Keys.Select(k => k.KeyPos));
+            int restored = 0;
+            foreach (byte pos in disabled)
+            {
+                if (_controller.ResetKeyToDefault(pos))
+                    restored++;
+            }
+            if (restored > 0 && saveFlash)
+                _controller.SaveProfile(profile);
+
+            Dispatcher.Invoke(() =>
+            {
+                foreach (byte pos in disabled)
+                {
+                    _checker.SetHardwareDisabled(pos, false, null);
+                    _checker.ResetSingleState(pos);
+                }
+                RefreshKeyStatsAndInspector();
+                SetStatus(disabled.Count == 0
+                    ? "No firmware-disabled keys were found."
+                    : $"Restored {restored} disabled key(s) to factory default{(saveFlash ? " & saved to flash" : "")}.");
+            });
+        });
+    }
+
+    private void SoftResetMcu_Click(object sender, RoutedEventArgs e)
+    {
+        var result = System.Windows.MessageBox.Show(
+            "This will reboot the EVGA Z20 keyboard's onboard microcontroller (takes ~2 seconds). Continue?",
+            "Soft-Reset Keyboard MCU",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (result != MessageBoxResult.Yes) return;
+
+        Task.Run(() =>
+        {
+            bool ok = _controller.SoftResetKeyboard();
+            Dispatcher.Invoke(() => SetStatus(ok
+                ? "Sent MCU soft-reset command to EVGA Z20; keyboard will re-enumerate momentarily."
+                : "Failed to soft-reset keyboard MCU."));
+        });
+    }
 }

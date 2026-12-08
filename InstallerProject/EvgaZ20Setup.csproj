@@ -12,7 +12,7 @@
     <ApplicationTitle>EVGA Z20 LED Controller Setup</ApplicationTitle>
     <ApplicationIcon>..\Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>EVGA Z20 LED Controller Setup</Product>
     <Description>Installer for EVGA Z20 LED &amp; USB Keep-Awake Controller</Description>
   </PropertyGroup>

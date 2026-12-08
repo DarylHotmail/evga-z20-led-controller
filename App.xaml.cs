@@ -328,6 +328,21 @@ public partial class App : System.Windows.Application
             Check("ReadTofState", tofState is not null, tofState is not null
                 ? $"Enabled={tofState.TofEnabled}, Dist={tofState.DistanceCm}cm, App={tofState.ApproachingAction}, Leave={tofState.LeavingAction}"
                 : "Failed to read ToF state");
+
+            var keyA = ctrl.ReadKeyFunction(67);
+            var defA = ctrl.ReadKeyFunction(67, secondary: false, readDefault: true);
+            Check("ReadKeyFunctionA", keyA.HasValue && defA.HasValue && defA.Value.Function == KeyFunction.KeyboardEmulation && defA.Value.Param2 == 0x04,
+                $"current={keyA}, default={defA}");
+
+            var origScrLk = ctrl.ReadKeyFunction(15);
+            bool disScrLk = ctrl.DisableKey(15);
+            var afterDis = ctrl.ReadKeyFunction(15);
+            bool rstScrLk = ctrl.ResetKeyToDefault(15);
+            var afterRst = ctrl.ReadKeyFunction(15);
+            if (origScrLk.HasValue && origScrLk.Value != afterRst)
+                ctrl.WriteKeyFunction(15, origScrLk.Value);
+            Check("KeyDisableAndResetRoundTrip", disScrLk && afterDis?.IsDisabled == true && rstScrLk && afterRst?.IsDisabled == false,
+                $"disable={disScrLk} ({afterDis}), reset={rstScrLk} ({afterRst})");
         }
 
         // 3. USB Power inspection
