@@ -19,7 +19,7 @@ public sealed class InstallOptions
 public static class InstallerEngine
 {
     public const string AppDisplayName = "EVGA Z20 LED Controller";
-    public const string AppVersion = "1.1.0";
+    public const string AppVersion = "1.2.0";
     public const string PublisherName = "EVGA Z20 LED Controller";
     public const string ExeName = "EvgaZ20Controller.exe";
     public const string IconName = "app.ico";

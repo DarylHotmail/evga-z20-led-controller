@@ -34,6 +34,10 @@
 
                     <TextBlock Text="Profile:" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="4,0,6,0"/>
                     <ComboBox x:Name="ProfileCombo" Width="66" SelectionChanged="ProfileCombo_SelectionChanged"/>
+
+                    <Border x:Name="AppVersionBadge" Background="{StaticResource BgElevated}" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="9,3" Margin="10,0,0,0">
+                        <TextBlock x:Name="AppVersionText" Text="v1.2.0" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" FontSize="12"/>
+                    </Border>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -399,6 +403,7 @@
                                 <Button Content="Detect Stuck Keys" Click="DetectStuckKeys_Click" Margin="0,0,8,4"/>
                                 <Button Content="Clear Test Results" Click="ClearKeyTests_Click" Margin="0,0,8,4"/>
                                 <Button Content="Restore All Disabled Keys" Click="RestoreAllDisabledKeys_Click" Margin="0,0,8,4"/>
+                                <Button Content="How to Use / Guide" Click="KeyCheckerGuide_Click" Margin="0,0,0,4"/>
                             </WrapPanel>
                             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
                                 <CheckBox x:Name="CaptureTestKeysCheck" Content="Capture test keys while this tab is focused (prevents typing into other controls; Ctrl+Alt+Del &amp; Alt+F4 stay active)" IsChecked="True" Click="CaptureTestKeysCheck_Click"/>

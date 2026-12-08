@@ -10,6 +10,7 @@ public sealed class TrayManager : IDisposable
 {
     private readonly NotifyIcon _notifyIcon;
     private readonly ToolStripMenuItem _toggleItem;
+    private readonly string _version;
     private Icon? _currentIcon;
     private bool _disposed;
 
@@ -77,9 +78,12 @@ public sealed class TrayManager : IDisposable
         exitItem.Click += (_, _) => exitApp();
         menu.Items.Add(exitItem);
 
+        var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        _version = ver is not null ? $"v{ver.Major}.{ver.Minor}.{ver.Build}" : "v1.2.0";
+
         _notifyIcon = new NotifyIcon
         {
-            Text = "EVGA Z20 LED Controller",
+            Text = $"EVGA Z20 Controller {_version}",
             ContextMenuStrip = menu,
             Visible = true
         };
@@ -94,8 +98,8 @@ public sealed class TrayManager : IDisposable
 
         _toggleItem.Text = ledsOn ? "Turn LEDs Off" : "Turn LEDs On";
         _notifyIcon.Text = connected
-            ? (ledsOn ? "EVGA Z20 Controller — Connected (LEDs On)" : "EVGA Z20 Controller — Connected (LEDs Off)")
-            : "EVGA Z20 Controller — Keyboard Disconnected";
+            ? (ledsOn ? $"EVGA Z20 Controller {_version} — Connected (LEDs On)" : $"EVGA Z20 Controller {_version} — Connected (LEDs Off)")
+            : $"EVGA Z20 Controller {_version} — Disconnected";
 
         var oldIcon = _currentIcon;
         _currentIcon = BuildStatusIcon(connected, ledsOn);

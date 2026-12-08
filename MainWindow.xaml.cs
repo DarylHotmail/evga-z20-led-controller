@@ -99,6 +99,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         _isLoadingUi = false;
 
+        string ver = GetAppVersionString();
+        Title = $"EVGA Z20 LED & USB Controller {ver}";
+        AppVersionText.Text = ver;
+
         _checker = new KeyboardCheckerService(() =>
             Dispatcher.Invoke(() => IsVisible && IsActive && MainTabs.SelectedItem == KeyCheckerTab));
         _checker.KeyStateChanged += pos =>
@@ -1022,6 +1026,12 @@ public partial class MainWindow : Window
         SetStatus("Saved watchdog & tray preferences.");
     }
 
+    private static string GetAppVersionString()
+    {
+        var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        return v is not null ? $"v{v.Major}.{v.Minor}.{v.Build}" : "v1.2.0";
+    }
+
     private void SetStatus(string text) => FooterStatusText.Text = text;
 
     // ==================== Tab 4: Key Checker & Stuck Key Fix ====================
@@ -1450,5 +1460,37 @@ public partial class MainWindow : Window
                 ? "Sent MCU soft-reset command to EVGA Z20; keyboard will re-enumerate momentarily."
                 : "Failed to soft-reset keyboard MCU."));
         });
+    }
+
+    private void KeyCheckerGuide_Click(object sender, RoutedEventArgs e)
+    {
+        string guide =
+            "HOW TO TEST KEYS & FIX STUCK KEYS\n\n" +
+            "1. TEST ALL KEYS:\n" +
+            "   • Live Monitor starts automatically when you open this tab.\n" +
+            "   • Keep 'Capture test keys' checked so typing won't activate other controls.\n" +
+            "   • Press every key on your EVGA Z20:\n" +
+            "     - Dark = Untested\n" +
+            "     - Cyan = Currently Held Down\n" +
+            "     - Green = Working OK\n" +
+            "     - Amber = Key Chatter (<45 ms bounce/double-typing)\n" +
+            "     - Red = Stuck (>= 2.5s held or >= 15 auto-repeats)\n" +
+            "     - Purple = Disabled in Keyboard Firmware (0xFF)\n\n" +
+            "2. CHECK IF A KEY IS ALREADY STUCK:\n" +
+            "   • Click 'Detect Stuck Keys' to poll Windows key states right now.\n" +
+            "   • Any key spamming or stuck down highlights in Red.\n\n" +
+            "3. FIX A STUCK KEY (TWO OPTIONS):\n" +
+            "   • Reset Key (Try First): Sends a Windows key-up release and restores the key's factory firmware binding from ROM.\n" +
+            "   • Soft-Reset Keyboard MCU: Reboots the keyboard controller if multiple keys freeze.\n" +
+            "   • Disable Key in Firmware (Permanent Hardware Kill Switch): If a switch is physically broken and won't stop spamming, click 'Disable Key in Firmware'. With 'Auto-save to Keyboard Flash' checked, the key stays disabled even across PC reboots.\n\n" +
+            "4. RE-ENABLE KEYS LATER:\n" +
+            "   • Click 'Scan Firmware States', then select a Purple key and click 'Reset Key' (or click 'Restore All Disabled Keys').";
+
+        System.Windows.MessageBox.Show(
+            this,
+            guide,
+            $"Key Checker & Stuck Key Guide ({GetAppVersionString()})",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
     }
 }

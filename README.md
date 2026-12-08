@@ -1,11 +1,14 @@
 # EVGA Z20 LED & USB Keep-Awake Controller
 
+[![Latest Release v1.2.0](https://img.shields.io/badge/Release-v1.2.0-38BDF8?style=flat-square&logo=github)](https://github.com/DarylHotmail/evga-z20-led-controller/releases/latest)
 [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?style=flat-square&logo=windows)](https://github.com/DarylHotmail/evga-z20-led-controller/releases/latest)
 [![.NET 10](https://img.shields.io/badge/.NET-10%20Desktop-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-jdcrysshinw-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/jdcrysshinw)
 
 A lightweight, open-source Windows desktop & system tray replacement for EVGA's discontinued **Unleash RGB** software, built specifically for the **EVGA Z20 RGB Optical Mechanical Gaming Keyboard**.
+
+📖 **[Read the Full User & Key Checker Guide (GUIDE.md)](GUIDE.md)**
 
 > ☕ **Found this helpful?** If this saved your EVGA Z20 from going back in the closet, consider supporting development: **[Buy Me a Coffee](https://buymeacoffee.com/jdcrysshinw)**
 
@@ -52,6 +55,7 @@ EVGA's official **Unleash RGB** software is no longer actively maintained and of
 ### Top Quick Bar
 - **Connection Pill:** Shows live USB HID connection status, detected Product ID, and keyboard firmware version (e.g., `FW 1.38`).
 - **Profile (`1–9`):** Switch between the Z20's 9 onboard hardware profiles.
+- **Version Badge (`v1.2.0`):** Shown in the top bar, window title, and tray tooltip so you can immediately verify which version is installed.
 - **LEDs: ON / OFF:** Master toggle to turn all keyboard & side-bar lighting on or off.
 - **Save to Keyboard Flash:** Commits your current lighting & ToF sensor settings permanently to the keyboard's onboard memory.
 
@@ -71,12 +75,25 @@ Independently color each physical zone of the Z20 at the same time:
 - **ToF Proximity Sensor:** View live sensor distance (`cm`) and disable the sensor's auto-darkening/sleep behavior directly in keyboard RAM/flash.
 - **Keep-Awake Watchdog:** Sends a lightweight read-only HID heartbeat every 30 seconds and automatically restores your lighting & anti-sleep state after Windows sleep resume, screen unlock, or USB reconnect.
 
-### Tab 4 — Key Checker & Stuck Key Fix
-- **Individual Visual Key Tester:** Interactive 109-key EVGA Z20 layout that highlights every key in real time (`Held`, `Working`, `Chatter <45ms`, `Stuck`, or `FW Disabled`). Enable **Capture test keys** while testing so keypresses don't type into other windows.
-- **Stuck-Key Detector:** Automatically flags keys held down (`≥ 2.5s`) or spamming auto-repeat (`≥ 15` repeats), plus an on-demand **Detect Stuck Keys** check.
-- **Reset Key (Unstick & Restore Default):** Sends a Windows key-up release (`SendInput`) and restores the key's factory Primary & Secondary firmware binding from the keyboard ROM.
-- **Disable Key in Firmware:** If a switch is physically failing or permanently stuck, disable it directly in the keyboard's onboard firmware (`KeyFunction = Disable (0xFF)`) and optionally save straight to keyboard flash so it stays disabled even across reboots. Use **Restore All Disabled Keys** anytime to re-enable them.
-- **Soft-Reset Keyboard MCU:** Reboots the keyboard's microcontroller over USB if the hardware locks up.
+### Tab 4 — How to Check Keys & Fix Stuck Keys
+See **[GUIDE.md](GUIDE.md)** for the full visual walkthrough (also accessible via the **How to Use / Guide** button inside the app):
+
+| Color | Meaning | Action |
+| :--- | :--- | :--- |
+| **Dark** | Untested | Press the key to test it. |
+| **Cyan** | Held Down | Normal while pressed; turns **Green** on release. |
+| **Green** | Working OK | Registered press & release cleanly. |
+| **Amber** | Key Chatter (`<45 ms`) | Switch bounced / double-typed quickly. |
+| **Red** | Stuck / Repeating | Held `>= 2.5s` or `>= 15` repeats — fix below. |
+| **Purple** | FW Disabled (`0xFF`) | Disabled directly in keyboard firmware. |
+
+1. **Test all keys:** Open **Tab 4**, keep **Capture test keys** checked so typing won't interfere with other windows, and press every key on your keyboard. Click **Scan Firmware States** to see any keys already disabled in hardware.
+2. **Detect an already-stuck key:** Click **Detect Stuck Keys** to poll Windows key states right now, or watch for any key turning **Red**.
+3. **Fix a stuck key:**
+   - **Reset Key (try first):** Sends a Windows `KEYUP` release and restores the key's factory Primary & Secondary bindings from keyboard ROM.
+   - **Soft-Reset Keyboard MCU:** Reboots the keyboard microcontroller over USB if multiple keys freeze.
+   - **Disable Key in Firmware (permanent kill switch):** Writes `KeyFunction = Disable (0xFF)` directly into the keyboard's onboard firmware (with **Auto-save to Keyboard Flash** checked, it stays disabled even after rebooting or unplugging).
+4. **Re-enable disabled keys:** Select any **Purple** key and click **Reset Key**, or click **Restore All Disabled Keys**.
 
 ### System Tray & CLI Flags
 - **Tray Icon:** Double-click to open the window; right-click for `Toggle LEDs`, `Quick Pattern`, `Brightness` presets, `Fix USB Sleep Now`, and `Exit`.

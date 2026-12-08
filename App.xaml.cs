@@ -247,6 +247,10 @@ public partial class App : System.Windows.Application
             if (!condition) allPassed = false;
         }
 
+        var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        string verStr = ver is not null ? $"v{ver.Major}.{ver.Minor}.{ver.Build}" : "v1.2.0";
+        Check("AppVersion", ver is not null && ver.Major == 1 && ver.Minor == 2, verStr);
+
         // 1. Protocol unit assertions (report lengths & two's complement checksums)
         var genReport = Z20Controller.BuildGeneralReport(GeneralUsbMainCommand.ReadFirmwareVersion, 1);
         Check("GeneralReportLength", genReport.Length == 17, $"length={genReport.Length}");
