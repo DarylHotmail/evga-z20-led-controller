@@ -119,12 +119,24 @@ cd evga-z20-led-controller
 Outputs:
 - Portable app: `publish-single\EvgaZ20Controller.exe`
 - Windows installer: `dist\EVGA-Z20-Controller-Setup.exe`
+- Checksums: `dist\SHA256SUMS.txt`
+
+*(Optional local signing: `.\build.ps1 -SignCertThumbprint "<SHA1>"` or `.\build.ps1 -SignPfxPath "cert.pfx" -SignPfxPassword "..."`)*
+
+---
+
+## Code Signing Policy
+
+Free open-source code signing provided by **[SignPath.io](https://signpath.io/)**, certificate by **[SignPath Foundation](https://signpath.org/)**.
+
+- Official tagged CI releases built by [`.github/workflows/release.yml`](.github/workflows/release.yml) are designed to be signed via SignPath Foundation so Windows SmartScreen recognizes the verified publisher.
+- See **[CODE_SIGNING.md](CODE_SIGNING.md)** for full details on signed artifacts, build integrity, team roles, and signature verification.
 
 ---
 
 ## Troubleshooting
 
-- **Windows SmartScreen ("Windows protected your PC"):** Because this is an independent open-source release without a commercial code-signing certificate, click **More info → Run anyway** (or build directly from source with `.\build.ps1`).
+- **Windows SmartScreen ("Windows protected your PC"):** For unsigned builds prior to SignPath onboarding (or local self-builds), click **More info → Run anyway** or verify hashes against `SHA256SUMS.txt` / build directly from source with `.\build.ps1`.
 - **App won't open:** Install the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
 - **Lights revert back after changing them:** Check the warning banner at the top of the app and close **EVGA Unleash RGB** (or click **Close Unleash RGB**).
 
